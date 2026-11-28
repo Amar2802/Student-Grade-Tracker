@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Subjects - Student Grade Tracker{% endblock %}
+{% block page_title %}Subject Management{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row g-2 align-items-center justify-content-between">
+            <div class="col-md-6">
+                <form method="GET" action="{{ url_for('subjects') }}" class="d-flex gap-2">
+                    <input type="text"
+                           name="search"
+                           class="form-control"
+                           placeholder="Search by subject name or code..."
+                           value="{{ search_query }}">
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-search"></i> Search
+                    </button>
+                    {% if search_query %}
+                        <a href="{{ url_for('subjects') }}" class="btn btn-outline-secondary">Reset</a>
+                    {% endif %}
+                </form>
+            </div>
+            <div class="col-md-auto">
+                <a href="{{ url_for('add_subject') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle me-1"></i> Add New Subject
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white py-3">
+        <h2 class="h6 mb-0 fw-semibold">Registered Subjects ({{ subject_stats|length }})</h2>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Subject Code</th>
+                        <th>Subject Name</th>
+                        <th>Default Max Marks</th>
+                        <th>Exams</th>
+                        <th>Performance</th>
+                        <th>Grade</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in subject_stats %}
+                        {% set s = item.subject %}
+                        <tr>
+                            <td>#{{ s.id }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ s.subject_code }}</span></td>
+                            <td class="fw-semibold">{{ s.name }}</td>
+                            <td>{{ s.max_marks }}</td>
+                            <td>{{ item.exam_count }}</td>
+                            <td style="min-width: 160px;">
+                                {% if item.exam_count > 0 %}
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress progress-thin flex-grow-1">
+                                            <div class="progress-bar {{ item.progress_class }}"
+                                                 style="width: {{ item.percentage }}%"></div>
+                                        </div>
+                                        <span class="small fw-semibold">{{ item.percentage }}%</span>
+                                    </div>
+                                {% else %}
+                                    <span class="text-muted small">No exams yet</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="badge {{ item.badge_class }}">{{ item.grade }}</span></td>
+                            <td class="text-end">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editSubjectModal{{ s.id }}">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </button>
+                                <form method="POST"
+                                      action="{{ url_for('delete_subject', subject_id=s.id) }}"
+                                      class="d-inline"
+                                      onsubmit="return confirm('Delete {{ s.name }} and all its recorded marks?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i> Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+
+                        <!-- Edit Subject Modal -->
+                        <div class="modal fade" id="editSubjectModal{{ s.id }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <form method="POST" action="{{ url_for('edit_subject', subject_id=s.id) }}">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Edit Subject</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="mb-3">
+                                                <label class="form-label">Subject Name</label>
+                                                <input type="text" name="name" class="form-control" value="{{ s.name }}" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Subject Code</label>
+                                                <input type="text" name="subject_code" class="form-control" value="{{ s.subject_code }}" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Maximum Marks</label>
+                                                <input type="number" name="max_marks" class="form-control" value="{{ s.max_marks }}" min="1" required>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">
+                                {% if search_query %}
+                                    No subjects found matching "{{ search_query }}".
+                                {% else %}
+                                    No subjects added yet. Click <strong>Add New Subject</strong> to get started.
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

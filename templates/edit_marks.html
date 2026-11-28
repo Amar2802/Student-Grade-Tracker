@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Edit Marks - Student Grade Tracker{% endblock %}
+{% block page_title %}Edit Exam Marks{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h2 class="h6 mb-0 fw-semibold">Update Marks Record #{{ grade.id }}</h2>
+            </div>
+            <div class="card-body">
+                <div id="marksValidationError" class="alert alert-danger d-none" role="alert"></div>
+
+                <form id="marksForm" method="POST" action="{{ url_for('edit_marks', grade_id=grade.id) }}">
+                    <div class="mb-3">
+                        <label for="subject_id" class="form-label">Subject</label>
+                        <select id="subject_id" name="subject_id" class="form-select" required>
+                            {% for s in subjects %}
+                                <option value="{{ s.id }}"
+                                        data-max-marks="{{ s.max_marks }}"
+                                        {% if grade.subject_id == s.id %}selected{% endif %}>
+                                    {{ s.name }} ({{ s.subject_code }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="exam_type" class="form-label">Exam Type</label>
+                            <select id="exam_type" name="exam_type" class="form-select" required>
+                                {% for etype in exam_types %}
+                                    <option value="{{ etype }}"
+                                            {% if grade.exam_type == etype %}selected{% endif %}>
+                                        {{ etype }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="exam_date" class="form-label">Exam Date</label>
+                            <input type="date"
+                                   id="exam_date"
+                                   name="exam_date"
+                                   class="form-control"
+                                   value="{{ grade.exam_date.strftime('%Y-%m-%d') }}"
+                                   required>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="obtained_marks" class="form-label">Obtained Marks</label>
+                            <input type="number"
+                                   step="0.01"
+                                   min="0"
+                                   id="obtained_marks"
+                                   name="obtained_marks"
+                                   class="form-control"
+                                   value="{{ grade.obtained_marks }}"
+                                   required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="maximum_marks" class="form-label">Maximum Marks</label>
+                            <input type="number"
+                                   step="0.01"
+                                   min="1"
+                                   id="maximum_marks"
+                                   name="maximum_marks"
+                                   class="form-control"
+                                   data-user-edited="true"
+                                   value="{{ grade.maximum_marks }}"
+                                   required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="remarks" class="form-label">Remarks <span class="text-muted">(Optional)</span></label>
+                        <textarea id="remarks"
+                                  name="remarks"
+                                  class="form-control"
+                                  rows="2">{{ grade.remarks or '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('marks') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg"></i> Update Marks
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
