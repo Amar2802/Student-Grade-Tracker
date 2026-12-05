@@ -4,6 +4,11 @@ const EXAM_TYPES = ["Internal", "Mid-Term", "Final", "Assignment"];
 
 const gradeSchema = new mongoose.Schema(
   {
+    user_id: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
     subject_id: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Subject",
