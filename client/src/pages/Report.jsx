@@ -39,7 +39,7 @@ export default function Report({ setFlash }) {
   }
 
   if (!data) return null;
-  const { summary, all_grades, semesters = [], generated_on } = data;
+  const { student, summary, all_grades, semesters = [], generated_on } = data;
 
   const handleExportCSV = () => {
     const headers = [
@@ -121,6 +121,14 @@ export default function Report({ setFlash }) {
               <h2 className="h4 fw-bold text-gradient-primary mb-1">
                 Student Academic Performance Report
               </h2>
+              {student && (
+                <div className="small fw-semibold mb-1">
+                  {student.name}
+                  {student.roll_number ? ` · ID: ${student.roll_number}` : ""}
+                  {student.degree ? ` · ${student.degree}` : ""}
+                  {student.university ? ` (${student.university})` : ""}
+                </div>
+              )}
               <p className="text-muted mb-0">
                 {semester ? `${semester} · ` : "Cumulative · "}Generated on{" "}
                 {generated_on}

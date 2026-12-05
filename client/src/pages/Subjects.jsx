@@ -1,6 +1,11 @@
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { fetchSubjects, updateSubject, deleteSubject } from "../api/api";
+import {
+  fetchSubjects,
+  updateSubject,
+  updateAttendance,
+  deleteSubject,
+} from "../api/api";
 import GradeBadge from "../components/GradeBadge";
 import ProgressBar from "../components/ProgressBar";
 import { getSemesterStyle } from "../utils/gradeUtils";
@@ -50,6 +55,18 @@ export default function Subjects({ setFlash }) {
     setSearch("");
     setSemester("");
     loadSubjects("", "");
+  };
+
+  const handleAttendance = async (subjectId, action) => {
+    try {
+      await updateAttendance(subjectId, action);
+      loadSubjects(search, semester);
+    } catch (err) {
+      setFlash({
+        type: "danger",
+        message: err.response?.data?.message || "Failed to update attendance.",
+      });
+    }
   };
 
   const handleEditSubmit = async (e) => {
@@ -147,8 +164,8 @@ export default function Subjects({ setFlash }) {
       </div>
 
       <div className="card">
-        <div className="card-header bg-white py-3">
-          <h2 className="h6 mb-0 fw-semibold">
+        <div className="card-header py-3">
+          <h2 className="h6 mb-0 fw-bold">
             Registered Subjects ({subjects.length})
           </h2>
         </div>
@@ -165,8 +182,7 @@ export default function Subjects({ setFlash }) {
                     <th>Code</th>
                     <th>Subject Name</th>
                     <th>Semester</th>
-                    <th>Credits</th>
-                    <th>Exams</th>
+                    <th>Attendance</th>
                     <th>Performance</th>
                     <th>Grade</th>
                     <th className="text-end">Actions</th>
@@ -184,7 +200,18 @@ export default function Subjects({ setFlash }) {
                               {s.subject_code}
                             </span>
                           </td>
-                          <td className="fw-semibold">{s.name}</td>
+                          <td>
+                            <Link
+                              to={`/subjects/${s._id}`}
+                              className="fw-semibold text-decoration-none text-primary"
+                            >
+                              {s.name}
+                            </Link>
+                            <div className="small text-muted">
+                              {s.credits || 3} credits
+                              {s.use_weighted ? " · Weighted" : ""}
+                            </div>
+                          </td>
                           <td>
                             <span
                               className="badge fw-semibold"
@@ -196,9 +223,36 @@ export default function Subjects({ setFlash }) {
                               {s.semester || "Semester 1"}
                             </span>
                           </td>
-                          <td>{s.credits || 3}</td>
-                          <td>{item.exam_count}</td>
-                          <td style={{ minWidth: "160px" }}>
+                          <td>
+                            <div className="d-flex align-items-center gap-1">
+                              <span
+                                className={`small fw-semibold ${
+                                  item.is_low_attendance ? "text-danger" : ""
+                                }`}
+                              >
+                                {item.attendance_pct !== null
+                                  ? `${item.attendance_pct}%`
+                                  : "0/0"}
+                              </span>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline-success py-0 px-1"
+                                title="Mark Attended"
+                                onClick={() => handleAttendance(s._id, "attend")}
+                              >
+                                +
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline-danger py-0 px-1"
+                                title="Mark Missed"
+                                onClick={() => handleAttendance(s._id, "miss")}
+                              >
+                                -
+                              </button>
+                            </div>
+                          </td>
+                          <td style={{ minWidth: "150px" }}>
                             {item.exam_count > 0 ? (
                               <ProgressBar percentage={item.percentage} />
                             ) : (
@@ -211,19 +265,25 @@ export default function Subjects({ setFlash }) {
                             <GradeBadge grade={item.grade} />
                           </td>
                           <td className="text-end text-nowrap">
+                            <Link
+                              to={`/subjects/${s._id}`}
+                              className="btn btn-sm btn-outline-primary me-1"
+                            >
+                              <i className="bi bi-eye"></i>
+                            </Link>
                             <button
                               type="button"
                               className="btn btn-sm btn-outline-secondary me-1"
                               onClick={() => setEditing({ ...s })}
                             >
-                              <i className="bi bi-pencil"></i> Edit
+                              <i className="bi bi-pencil"></i>
                             </button>
                             <button
                               type="button"
                               className="btn btn-sm btn-outline-danger"
                               onClick={() => handleDelete(s)}
                             >
-                              <i className="bi bi-trash"></i> Delete
+                              <i className="bi bi-trash"></i>
                             </button>
                           </td>
                         </tr>
@@ -231,7 +291,7 @@ export default function Subjects({ setFlash }) {
                     })
                   ) : (
                     <tr>
-                      <td colSpan="8" className="text-center text-muted py-4">
+                      <td colSpan="7" className="text-center text-muted py-4">
                         {search || semester ? (
                           <>No subjects found matching your filter.</>
                         ) : (

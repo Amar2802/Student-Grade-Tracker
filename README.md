@@ -6,14 +6,15 @@ A clean, beginner-friendly yet professional **Student Grade Tracker** web applic
 
 ## Features
 
-- **Academic Dashboard & Trend Analytics**: View total subjects, total exams, overall percentage, overall grade, credit-weighted **GPA / CGPA (4.0 & 10.0 scales)**, highest-scoring subject, average marks, and a **Score Progression Over Time** line chart.
-- **Semester / Term Filtering**: Group subjects by semester/term with credits and filter Dashboard, Subjects, and Reports by semester or cumulatively.
-- **Target Grade Predictor**: Calculate the exact marks and percentage needed on an upcoming exam to achieve any target grade (`A+` through `E`), showing whether each target is *Already Secured*, *Achievable*, or *Not Reachable*.
-- **Subject Management (CRUD)**: Add, search, filter by semester, edit, and delete subjects with Subject Name, Subject Code, Semester, Credits, and Default Maximum Marks.
-- **Marks Management (CRUD)**: Record, edit, and delete exam/assignment marks (`Internal`, `Mid-Term`, `Final`, `Assignment`) with exam dates, optional remarks, and strict validation.
-- **Automatic Grade Calculation**: Automatically computes percentages, letter grades (`A+` through `F`), and GPA points using an easily configurable scale in `server/utils/gradeCalculator.js`.
-- **Search, Filtering, Sorting & CSV Export**: Search subjects by name/code; filter marks by subject or exam type; sort by exam date, marks, or percentage; export marks and reports to **CSV**.
-- **Printable Academic Report**: View a complete subject-wise and exam-wise academic report with GPA and print/save as PDF using browser print (`window.print()`).
+- **JWT Authentication & Student Profile**: Register and sign in securely with `bcryptjs` + `jsonwebtoken`. Store student name, roll number, university, and degree to auto-populate printed reports.
+- **Academic Dashboard & Trend Analytics**: View total subjects, total exams, overall percentage, overall grade, credit-weighted **GPA / CGPA (4.0 & 10.0 scales)**, at-risk subject warnings, upcoming deadlines, and Chart.js visualizations.
+- **Weighted Exam Categories (Syllabus Rubrics)**: Optionally configure category weights (`Internal`, `Mid-Term`, `Final`, `Assignment`) per subject or use raw total marks.
+- **Attendance Tracker**: Track attended vs total classes per subject with quick `+1`/`-1` controls and a `75%` minimum attendance alert.
+- **Subject Detail View**: Dedicated `/subjects/:id` page showing category breakdowns, attendance, score range, exam history, and next-exam grade targets.
+- **Upcoming Exams & Deadlines**: Schedule upcoming exams/assignments with countdown badges (`Today`, `Tomorrow`, `Overdue`) on the Dashboard.
+- **Target Grade Predictor**: Calculate the exact marks and percentage needed on an upcoming exam to achieve any target grade (`A+` through `E`).
+- **CSV Import/Export & Full JSON Backup**: Bulk-import marks via CSV, export marks/reports to CSV, and download/restore full JSON account backups.
+- **Premium Neumorphism (Light & Dark Themes)**: Ocean Blue-to-Teal Soft UI with circular gauges and print-friendly academic reports.
 
 ---
 

@@ -10,11 +10,31 @@ export default function AddSubject({ setFlash }) {
     max_marks: 100,
     semester: "Semester 1",
     credits: 3,
+    use_weighted: false,
+    weights: {
+      Internal: 20,
+      "Mid-Term": 30,
+      Final: 40,
+      Assignment: 10,
+    },
   });
   const [submitting, setSubmitting] = useState(false);
 
+  const weightSum = Object.values(form.weights).reduce(
+    (s, v) => s + Number(v || 0),
+    0
+  );
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (form.use_weighted && weightSum !== 100) {
+      setFlash({
+        type: "danger",
+        message: `Weighted rubric percentages must sum to 100% (currently ${weightSum}%).`,
+      });
+      return;
+    }
+
     setSubmitting(true);
     try {
       await createSubject({
@@ -23,6 +43,8 @@ export default function AddSubject({ setFlash }) {
         max_marks: Number(form.max_marks),
         semester: form.semester,
         credits: Number(form.credits),
+        use_weighted: form.use_weighted,
+        weights: form.weights,
       });
       setFlash({
         type: "success",
@@ -41,10 +63,10 @@ export default function AddSubject({ setFlash }) {
 
   return (
     <div className="row justify-content-center">
-      <div className="col-md-7 col-lg-6">
+      <div className="col-md-8 col-lg-7">
         <div className="card">
-          <div className="card-header bg-white py-3">
-            <h2 className="h6 mb-0 fw-semibold">Subject Details</h2>
+          <div className="card-header py-3">
+            <h2 className="h6 mb-0 fw-bold">Subject Details</h2>
           </div>
           <div className="card-body">
             <form onSubmit={handleSubmit}>
@@ -99,7 +121,7 @@ export default function AddSubject({ setFlash }) {
                 </div>
               </div>
 
-              <div className="row g-3 mb-4">
+              <div className="row g-3 mb-3">
                 <div className="col-md-6">
                   <label htmlFor="max_marks" className="form-label">
                     Default Maximum Marks
@@ -134,6 +156,61 @@ export default function AddSubject({ setFlash }) {
                     required
                   />
                 </div>
+              </div>
+
+              {/* Optional Syllabus Weighting */}
+              <div className="neu-inset-box mb-4">
+                <div className="form-check form-switch mb-2">
+                  <input
+                    className="form-check-input"
+                    type="checkbox"
+                    id="useWeighted"
+                    checked={form.use_weighted}
+                    onChange={(e) =>
+                      setForm({ ...form, use_weighted: e.target.checked })
+                    }
+                  />
+                  <label className="form-check-label fw-semibold" htmlFor="useWeighted">
+                    Enable Weighted Exam Categories (Syllabus Rubric)
+                  </label>
+                </div>
+
+                {form.use_weighted && (
+                  <div className="row g-2 mt-2">
+                    {Object.keys(form.weights).map((cat) => (
+                      <div className="col-6 col-sm-3" key={cat}>
+                        <label className="form-label small">{cat} (%)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          className="form-control form-control-sm"
+                          value={form.weights[cat]}
+                          onChange={(e) =>
+                            setForm({
+                              ...form,
+                              weights: {
+                                ...form.weights,
+                                [cat]: Number(e.target.value),
+                              },
+                            })
+                          }
+                        />
+                      </div>
+                    ))}
+                    <div className="col-12 small mt-2">
+                      Total Weight:{" "}
+                      <strong
+                        className={
+                          weightSum === 100 ? "text-success" : "text-danger"
+                        }
+                      >
+                        {weightSum}%
+                      </strong>{" "}
+                      (must equal 100%)
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="d-flex justify-content-between">

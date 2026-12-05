@@ -1,6 +1,7 @@
 const express = require("express");
 const Subject = require("../models/Subject");
 const { Grade } = require("../models/Grade");
+const UpcomingTask = require("../models/UpcomingTask");
 const {
   buildDashboardSummary,
   calculatePercentage,
@@ -26,18 +27,29 @@ const enrichGrade = (g) => {
 router.get("/dashboard", async (req, res, next) => {
   try {
     const semesterFilter = (req.query.semester || "").trim();
-    const allSubjects = await Subject.find().sort({ name: 1 }).lean();
-    const semesters = [...new Set(allSubjects.map((s) => s.semester || "Semester 1"))].sort();
+    const allSubjects = await Subject.find({ user_id: req.user._id })
+      .sort({ name: 1 })
+      .lean();
+    const semesters = [
+      ...new Set(allSubjects.map((s) => s.semester || "Semester 1")),
+    ].sort();
 
     const subjects = semesterFilter
       ? allSubjects.filter((s) => (s.semester || "Semester 1") === semesterFilter)
       : allSubjects;
     const subjectIds = subjects.map((s) => s._id);
 
-    const grades = await Grade.find({ subject_id: { $in: subjectIds } })
-      .populate("subject_id", "name subject_code max_marks semester credits")
-      .sort({ exam_date: -1, created_at: -1 })
-      .lean();
+    const [grades, upcomingTasks] = await Promise.all([
+      Grade.find({ user_id: req.user._id, subject_id: { $in: subjectIds } })
+        .populate("subject_id", "name subject_code max_marks semester credits")
+        .sort({ exam_date: -1, created_at: -1 })
+        .lean(),
+      UpcomingTask.find({ user_id: req.user._id, completed: false })
+        .populate("subject_id", "name subject_code max_marks")
+        .sort({ due_date: 1 })
+        .limit(5)
+        .lean(),
+    ]);
 
     const enrichedGrades = grades.map(enrichGrade);
     const summary = buildDashboardSummary(subjects, enrichedGrades);
@@ -55,6 +67,7 @@ router.get("/dashboard", async (req, res, next) => {
     res.json({
       summary,
       semesters,
+      upcoming: upcomingTasks,
       charts: {
         subjectLabels: chart_subject_labels,
         subjectPercentages: chart_subject_percentages,
@@ -74,15 +87,22 @@ router.get("/dashboard", async (req, res, next) => {
 router.get("/report", async (req, res, next) => {
   try {
     const semesterFilter = (req.query.semester || "").trim();
-    const allSubjects = await Subject.find().sort({ name: 1 }).lean();
-    const semesters = [...new Set(allSubjects.map((s) => s.semester || "Semester 1"))].sort();
+    const allSubjects = await Subject.find({ user_id: req.user._id })
+      .sort({ name: 1 })
+      .lean();
+    const semesters = [
+      ...new Set(allSubjects.map((s) => s.semester || "Semester 1")),
+    ].sort();
 
     const subjects = semesterFilter
       ? allSubjects.filter((s) => (s.semester || "Semester 1") === semesterFilter)
       : allSubjects;
     const subjectIds = subjects.map((s) => s._id);
 
-    const grades = await Grade.find({ subject_id: { $in: subjectIds } })
+    const grades = await Grade.find({
+      user_id: req.user._id,
+      subject_id: { $in: subjectIds },
+    })
       .populate("subject_id", "name subject_code max_marks semester credits")
       .sort({ exam_date: -1 })
       .lean();
@@ -98,6 +118,13 @@ router.get("/report", async (req, res, next) => {
     const summary = buildDashboardSummary(subjects, enrichedGrades);
 
     res.json({
+      student: {
+        name: req.user.name,
+        email: req.user.email,
+        roll_number: req.user.roll_number || "",
+        university: req.user.university || "",
+        degree: req.user.degree || "",
+      },
       summary,
       semesters,
       all_grades: enrichedGrades,
@@ -124,20 +151,32 @@ router.post("/predict", async (req, res, next) => {
       return res.status(400).json({ message: "Please select a subject." });
     }
     if (Number.isNaN(upcomingMax) || upcomingMax <= 0) {
-      return res.status(400).json({ message: "Upcoming maximum marks must be greater than 0." });
+      return res
+        .status(400)
+        .json({ message: "Upcoming maximum marks must be greater than 0." });
     }
 
-    const subject = await Subject.findById(subject_id).lean();
+    const subject = await Subject.findOne({
+      _id: subject_id,
+      user_id: req.user._id,
+    }).lean();
     if (!subject) {
       return res.status(404).json({ message: "Subject not found." });
     }
 
-    const grades = await Grade.find({ subject_id: subject._id }).lean();
+    const grades = await Grade.find({
+      user_id: req.user._id,
+      subject_id: subject._id,
+    }).lean();
     const currentObtained = grades.reduce((sum, g) => sum + g.obtained_marks, 0);
     const currentMax = grades.reduce((sum, g) => sum + g.maximum_marks, 0);
     const currentPercentage = calculatePercentage(currentObtained, currentMax);
 
-    const predictions = predictRequiredMarks(currentObtained, currentMax, upcomingMax);
+    const predictions = predictRequiredMarks(
+      currentObtained,
+      currentMax,
+      upcomingMax
+    );
 
     res.json({
       subject,

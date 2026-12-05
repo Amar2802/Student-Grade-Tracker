@@ -2,13 +2,13 @@ const { EXAM_TYPES } = require("../models/Grade");
 
 // Configurable grading scale ordered from highest threshold to lowest
 const GRADE_SCALE = [
-  { min: 90, grade: "A+", gpa4: 4.0, gpa10: 10.0, badgeClass: "bg-success" },
-  { min: 80, grade: "A", gpa4: 3.7, gpa10: 9.0, badgeClass: "bg-primary" },
-  { min: 70, grade: "B", gpa4: 3.0, gpa10: 8.0, badgeClass: "bg-info text-dark" },
-  { min: 60, grade: "C", gpa4: 2.5, gpa10: 7.0, badgeClass: "bg-warning text-dark" },
-  { min: 50, grade: "D", gpa4: 2.0, gpa10: 6.0, badgeClass: "bg-secondary" },
-  { min: 40, grade: "E", gpa4: 1.0, gpa10: 5.0, badgeClass: "bg-orange" },
-  { min: 0, grade: "F", gpa4: 0.0, gpa10: 0.0, badgeClass: "bg-danger" },
+  { min: 90, grade: "A+", gpa4: 4.0, gpa10: 10.0, badgeClass: "grade-a-plus" },
+  { min: 80, grade: "A", gpa4: 3.7, gpa10: 9.0, badgeClass: "grade-a" },
+  { min: 70, grade: "B", gpa4: 3.0, gpa10: 8.0, badgeClass: "grade-b" },
+  { min: 60, grade: "C", gpa4: 2.5, gpa10: 7.0, badgeClass: "grade-c" },
+  { min: 50, grade: "D", gpa4: 2.0, gpa10: 6.0, badgeClass: "grade-d" },
+  { min: 40, grade: "E", gpa4: 1.0, gpa10: 5.0, badgeClass: "grade-e" },
+  { min: 0, grade: "F", gpa4: 0.0, gpa10: 0.0, badgeClass: "grade-f" },
 ];
 
 const calculatePercentage = (obtained, maximum) => {
@@ -36,10 +36,44 @@ const getGradeBadgeClass = (gradeLetter) => {
 };
 
 const getProgressBarClass = (percentage) => {
-  if (percentage >= 80) return "bg-success";
-  if (percentage >= 60) return "bg-info";
-  if (percentage >= 40) return "bg-warning";
-  return "bg-danger";
+  if (percentage >= 90) return "tier-emerald";
+  if (percentage >= 80) return "tier-ocean";
+  if (percentage >= 70) return "tier-cyan";
+  if (percentage >= 60) return "tier-amber";
+  if (percentage >= 40) return "tier-orange";
+  return "tier-rose";
+};
+
+/**
+ * Calculate subject percentage using either weighted exam categories or raw sum.
+ */
+const calculateSubjectPercentage = (subject, subjectGrades) => {
+  if (!subjectGrades || subjectGrades.length === 0) return 0;
+
+  if (subject.use_weighted && subject.weights) {
+    let weightedSum = 0;
+    let activeWeightTotal = 0;
+
+    for (const etype of EXAM_TYPES) {
+      const catGrades = subjectGrades.filter((g) => g.exam_type === etype);
+      const weight = Number(subject.weights[etype] || 0);
+      if (catGrades.length > 0 && weight > 0) {
+        const catObtained = catGrades.reduce((s, g) => s + g.obtained_marks, 0);
+        const catMax = catGrades.reduce((s, g) => s + g.maximum_marks, 0);
+        const catPct = calculatePercentage(catObtained, catMax);
+        weightedSum += catPct * weight;
+        activeWeightTotal += weight;
+      }
+    }
+
+    if (activeWeightTotal > 0) {
+      return Number((weightedSum / activeWeightTotal).toFixed(2));
+    }
+  }
+
+  const totalObtained = subjectGrades.reduce((sum, g) => sum + g.obtained_marks, 0);
+  const totalMax = subjectGrades.reduce((sum, g) => sum + g.maximum_marks, 0);
+  return calculatePercentage(totalObtained, totalMax);
 };
 
 const buildSubjectStats = (subjects, grades) => {
@@ -48,10 +82,15 @@ const buildSubjectStats = (subjects, grades) => {
       (g) => String(g.subject_id?._id || g.subject_id) === String(subject._id)
     );
 
+    const attended = Number(subject.attended_classes || 0);
+    const totalClasses = Number(subject.total_classes || 0);
+    const attendance_pct =
+      totalClasses > 0 ? calculatePercentage(attended, totalClasses) : null;
+
     if (subjectGrades.length > 0) {
       const totalObtained = subjectGrades.reduce((sum, g) => sum + g.obtained_marks, 0);
       const totalMax = subjectGrades.reduce((sum, g) => sum + g.maximum_marks, 0);
-      const percentage = calculatePercentage(totalObtained, totalMax);
+      const percentage = calculateSubjectPercentage(subject, subjectGrades);
       const grade = calculateGrade(percentage);
       const points = getGradePoints(grade);
       const percentages = subjectGrades.map((g) =>
@@ -71,6 +110,9 @@ const buildSubjectStats = (subjects, grades) => {
         progress_class: getProgressBarClass(percentage),
         highest_pct: Math.max(...percentages),
         lowest_pct: Math.min(...percentages),
+        attendance_pct,
+        is_at_risk: percentage < 60,
+        is_low_attendance: attendance_pct !== null && attendance_pct < 75,
       };
     }
 
@@ -84,9 +126,12 @@ const buildSubjectStats = (subjects, grades) => {
       gpa4: 0,
       gpa10: 0,
       badge_class: "bg-light text-dark border",
-      progress_class: "bg-danger",
+      progress_class: "tier-rose",
       highest_pct: 0,
       lowest_pct: 0,
+      attendance_pct,
+      is_at_risk: false,
+      is_low_attendance: attendance_pct !== null && attendance_pct < 75,
     };
   });
 };
@@ -149,6 +194,9 @@ const buildDashboardSummary = (subjects, grades) => {
       ? gradedSubjects.reduce((best, cur) => (cur.percentage > best.percentage ? cur : best))
       : null;
 
+  const at_risk_subjects = subject_stats.filter((s) => s.is_at_risk);
+  const low_attendance_subjects = subject_stats.filter((s) => s.is_low_attendance);
+
   const exam_type_stats = [];
   for (const etype of EXAM_TYPES) {
     const typeGrades = grades.filter((g) => g.exam_type === etype);
@@ -168,7 +216,6 @@ const buildDashboardSummary = (subjects, grades) => {
     }
   }
 
-  // Chronological trend points for Line chart
   const chronological = [...grades].sort(
     (a, b) => new Date(a.exam_date) - new Date(b.exam_date)
   );
@@ -194,6 +241,8 @@ const buildDashboardSummary = (subjects, grades) => {
     highest_scoring_subject,
     highest_mark_record,
     lowest_mark_record,
+    at_risk_subjects,
+    low_attendance_subjects,
     subject_stats,
     exam_type_stats,
     trend_points,
@@ -202,9 +251,6 @@ const buildDashboardSummary = (subjects, grades) => {
   };
 };
 
-/**
- * Predict required marks on an upcoming exam to reach each grade threshold.
- */
 const predictRequiredMarks = (currentObtained, currentMax, upcomingMax) => {
   if (!upcomingMax || upcomingMax <= 0) {
     throw new Error("Upcoming exam maximum marks must be greater than 0.");
@@ -243,6 +289,7 @@ module.exports = {
   getGradePoints,
   getGradeBadgeClass,
   getProgressBarClass,
+  calculateSubjectPercentage,
   buildSubjectStats,
   calculateCreditWeightedGPA,
   buildDashboardSummary,

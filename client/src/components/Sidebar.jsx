@@ -1,6 +1,9 @@
 import { NavLink } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export default function Sidebar({ isOpen, onClose }) {
+  const { user, logout } = useAuth();
+
   return (
     <aside id="sidebar" className={`sidebar ${isOpen ? "show" : ""}`}>
       <NavLink to="/" className="sidebar-brand" onClick={onClose}>
@@ -72,13 +75,34 @@ export default function Sidebar({ isOpen, onClose }) {
           <i className="bi bi-file-earmark-bar-graph"></i>
           <span>Academic Report</span>
         </NavLink>
+
+        <NavLink
+          to="/profile"
+          onClick={onClose}
+          className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+        >
+          <i className="bi bi-person-gear"></i>
+          <span>Profile &amp; Backup</span>
+        </NavLink>
       </nav>
 
       <div className="sidebar-footer">
-        <div className="neu-pill-badge">
-          <i className="bi bi-database-check text-primary"></i>
-          <span>GradePulse &middot; MongoDB</span>
-        </div>
+        {user && (
+          <div className="neu-pill-badge justify-content-between">
+            <div className="text-truncate" title={user.email}>
+              <i className="bi bi-person-circle text-primary me-1"></i>
+              <span>{user.name}</span>
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-danger py-0 px-2"
+              title="Sign Out"
+              onClick={logout}
+            >
+              <i className="bi bi-box-arrow-right"></i>
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   );

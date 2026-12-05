@@ -22,14 +22,14 @@ const formatGradeResponse = (g) => {
   };
 };
 
-const validateMarksPayload = async (body) => {
+const validateMarksPayload = async (body, userId) => {
   const { subject_id, exam_type, obtained_marks, maximum_marks, exam_date, remarks } = body;
 
   if (!subject_id) {
     return { error: "Please select a valid subject." };
   }
 
-  const subject = await Subject.findById(subject_id);
+  const subject = await Subject.findOne({ _id: subject_id, user_id: userId });
   if (!subject) {
     return { error: "Selected subject does not exist." };
   }
@@ -64,6 +64,7 @@ const validateMarksPayload = async (body) => {
 
   return {
     data: {
+      user_id: userId,
       subject_id: subject._id,
       exam_type,
       obtained_marks: Number(obtained.toFixed(2)),
@@ -78,7 +79,7 @@ const validateMarksPayload = async (body) => {
 router.get("/", async (req, res, next) => {
   try {
     const { subject_id, exam_type, sort = "date_desc" } = req.query;
-    const filter = {};
+    const filter = { user_id: req.user._id };
 
     if (subject_id) {
       filter.subject_id = subject_id;
@@ -113,7 +114,10 @@ router.get("/", async (req, res, next) => {
 // GET /api/grades/:id
 router.get("/:id", async (req, res, next) => {
   try {
-    const grade = await Grade.findById(req.params.id)
+    const grade = await Grade.findOne({
+      _id: req.params.id,
+      user_id: req.user._id,
+    })
       .populate("subject_id", "name subject_code max_marks")
       .lean();
 
@@ -130,7 +134,7 @@ router.get("/:id", async (req, res, next) => {
 // POST /api/grades
 router.post("/", async (req, res, next) => {
   try {
-    const { error, data } = await validateMarksPayload(req.body);
+    const { error, data } = await validateMarksPayload(req.body, req.user._id);
     if (error) {
       return res.status(400).json({ message: error });
     }
@@ -146,15 +150,79 @@ router.post("/", async (req, res, next) => {
   }
 });
 
+// POST /api/grades/bulk (CSV bulk import)
+router.post("/bulk", async (req, res, next) => {
+  try {
+    const { records } = req.body;
+    if (!Array.isArray(records) || records.length === 0) {
+      return res.status(400).json({ message: "No records provided for import." });
+    }
+
+    const userSubjects = await Subject.find({ user_id: req.user._id }).lean();
+    const codeMap = new Map(userSubjects.map((s) => [s.subject_code, s._id]));
+
+    const toInsert = [];
+    let skipped = 0;
+
+    for (const row of records) {
+      const code = (row.subject_code || "").trim().toUpperCase();
+      const subjectId = codeMap.get(code);
+      const obtained = Number(row.obtained_marks);
+      const maximum = Number(row.maximum_marks);
+      const examType = (row.exam_type || "").trim();
+      const parsedDate = new Date(row.exam_date || Date.now());
+
+      if (
+        !subjectId ||
+        !EXAM_TYPES.includes(examType) ||
+        Number.isNaN(obtained) ||
+        Number.isNaN(maximum) ||
+        maximum <= 0 ||
+        obtained < 0 ||
+        obtained > maximum ||
+        Number.isNaN(parsedDate.getTime())
+      ) {
+        skipped++;
+        continue;
+      }
+
+      toInsert.push({
+        user_id: req.user._id,
+        subject_id: subjectId,
+        exam_type: examType,
+        obtained_marks: Number(obtained.toFixed(2)),
+        maximum_marks: Number(maximum.toFixed(2)),
+        exam_date: parsedDate,
+        remarks: (row.remarks || "").trim(),
+      });
+    }
+
+    if (toInsert.length > 0) {
+      await Grade.insertMany(toInsert);
+    }
+
+    res.status(201).json({
+      inserted: toInsert.length,
+      skipped,
+      message: `Imported ${toInsert.length} marks records (${skipped} skipped).`,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // PUT /api/grades/:id
 router.put("/:id", async (req, res, next) => {
   try {
-    const existing = await Grade.findById(req.params.id);
+    const existing = await Grade.findOne({
+      _id: req.params.id,
+      user_id: req.user._id,
+    });
     if (!existing) {
       return res.status(404).json({ message: "Marks record not found." });
     }
 
-    const { error, data } = await validateMarksPayload(req.body);
+    const { error, data } = await validateMarksPayload(req.body, req.user._id);
     if (error) {
       return res.status(400).json({ message: error });
     }
@@ -175,7 +243,10 @@ router.put("/:id", async (req, res, next) => {
 // DELETE /api/grades/:id
 router.delete("/:id", async (req, res, next) => {
   try {
-    const deleted = await Grade.findByIdAndDelete(req.params.id);
+    const deleted = await Grade.findOneAndDelete({
+      _id: req.params.id,
+      user_id: req.user._id,
+    });
     if (!deleted) {
       return res.status(404).json({ message: "Marks record not found." });
     }

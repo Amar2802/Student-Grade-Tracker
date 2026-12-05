@@ -14,7 +14,12 @@ import {
   Legend,
 } from "chart.js";
 import { Bar, Line, Doughnut } from "react-chartjs-2";
-import { fetchDashboard } from "../api/api";
+import {
+  fetchDashboard,
+  createUpcoming,
+  toggleUpcoming,
+  deleteUpcoming,
+} from "../api/api";
 import GradeBadge from "../components/GradeBadge";
 import ExamTypeBadge from "../components/ExamTypeBadge";
 import ProgressBar from "../components/ProgressBar";
@@ -23,6 +28,7 @@ import {
   calculatePercentage,
   formatDate,
   GRADE_SCALE,
+  EXAM_TYPES,
   getTierColor,
   getExamTypeStyle,
 } from "../utils/gradeUtils";
@@ -40,16 +46,44 @@ ChartJS.register(
   Legend
 );
 
+const getDaysLeft = (dueDate) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const target = new Date(dueDate);
+  target.setHours(0, 0, 0, 0);
+  const diff = Math.round((target - today) / (1000 * 60 * 60 * 24));
+  if (diff < 0) return { label: "Overdue", cls: "bg-danger-subtle text-danger" };
+  if (diff === 0) return { label: "Today", cls: "bg-warning-subtle text-warning" };
+  if (diff === 1) return { label: "Tomorrow", cls: "bg-warning-subtle text-warning" };
+  return { label: `${diff} days left`, cls: "bg-primary-subtle text-primary" };
+};
+
 export default function Dashboard({ setFlash, theme = "light" }) {
   const [data, setData] = useState(null);
   const [semester, setSemester] = useState("");
   const [loading, setLoading] = useState(true);
+  const [showAddTask, setShowAddTask] = useState(false);
+  const [taskForm, setTaskForm] = useState({
+    subject_id: "",
+    title: "",
+    exam_type: "Assignment",
+    due_date: new Date().toISOString().split("T")[0],
+    max_marks: 100,
+  });
 
   const loadDashboard = useCallback(
     (selectedSem = "") => {
       setLoading(true);
       fetchDashboard(selectedSem)
-        .then((res) => setData(res))
+        .then((res) => {
+          setData(res);
+          if (res.summary.subject_stats.length > 0 && !taskForm.subject_id) {
+            setTaskForm((prev) => ({
+              ...prev,
+              subject_id: res.summary.subject_stats[0].subject._id,
+            }));
+          }
+        })
         .catch((err) => {
           setFlash({
             type: "danger",
@@ -59,12 +93,37 @@ export default function Dashboard({ setFlash, theme = "light" }) {
         })
         .finally(() => setLoading(false));
     },
-    [setFlash]
+    [setFlash, taskForm.subject_id]
   );
 
   useEffect(() => {
     loadDashboard(semester);
   }, [loadDashboard, semester]);
+
+  const handleAddUpcoming = async (e) => {
+    e.preventDefault();
+    try {
+      await createUpcoming(taskForm);
+      setShowAddTask(false);
+      setTaskForm((prev) => ({ ...prev, title: "" }));
+      loadDashboard(semester);
+    } catch (err) {
+      setFlash({
+        type: "danger",
+        message: err.response?.data?.message || "Failed to add deadline.",
+      });
+    }
+  };
+
+  const handleToggleUpcoming = async (id) => {
+    await toggleUpcoming(id);
+    loadDashboard(semester);
+  };
+
+  const handleDeleteUpcoming = async (id) => {
+    await deleteUpcoming(id);
+    loadDashboard(semester);
+  };
 
   if (loading && !data) {
     return (
@@ -75,7 +134,7 @@ export default function Dashboard({ setFlash, theme = "light" }) {
   }
 
   if (!data) return null;
-  const { summary, charts, semesters = [] } = data;
+  const { summary, charts, semesters = [], upcoming = [] } = data;
 
   const textColor = theme === "dark" ? "#cbd5e1" : "#475569";
   const gridColor =
@@ -123,7 +182,6 @@ export default function Dashboard({ setFlash, theme = "light" }) {
     ],
   };
 
-  // Grade distribution across graded subjects
   const gradeCounts = GRADE_SCALE.map((g) => ({
     grade: g.grade,
     color: g.color,
@@ -194,6 +252,48 @@ export default function Dashboard({ setFlash, theme = "light" }) {
           </div>
         </div>
       </div>
+
+      {/* At-Risk & Low Attendance Alerts */}
+      {(summary.at_risk_subjects?.length > 0 ||
+        summary.low_attendance_subjects?.length > 0) && (
+        <div className="alert alert-warning mb-4" role="alert">
+          <div className="fw-bold mb-1">
+            <i className="bi bi-exclamation-triangle-fill me-2"></i>Academic Attention Needed
+          </div>
+          {summary.at_risk_subjects.length > 0 && (
+            <div className="small">
+              <strong>Below 60% Score:</strong>{" "}
+              {summary.at_risk_subjects.map((s, idx) => (
+                <span key={s.subject._id}>
+                  {idx > 0 && ", "}
+                  <Link
+                    to={`/subjects/${s.subject._id}`}
+                    className="fw-semibold text-decoration-underline"
+                  >
+                    {s.subject.name} ({s.percentage}%)
+                  </Link>
+                </span>
+              ))}
+            </div>
+          )}
+          {summary.low_attendance_subjects.length > 0 && (
+            <div className="small mt-1">
+              <strong>Below 75% Attendance:</strong>{" "}
+              {summary.low_attendance_subjects.map((s, idx) => (
+                <span key={s.subject._id}>
+                  {idx > 0 && ", "}
+                  <Link
+                    to={`/subjects/${s.subject._id}`}
+                    className="fw-semibold text-decoration-underline"
+                  >
+                    {s.subject.name} ({s.attendance_pct}%)
+                  </Link>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Neumorphic Gauges + KPI Cards */}
       <div className="row g-4 mb-4">
@@ -272,6 +372,146 @@ export default function Dashboard({ setFlash, theme = "light" }) {
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Upcoming Exams & Deadlines Widget */}
+      <div className="card mb-4">
+        <div className="card-header py-3 d-flex justify-content-between align-items-center">
+          <h2 className="h6 mb-0 fw-bold">
+            <i className="bi bi-calendar-event text-primary me-2"></i>
+            Upcoming Exams &amp; Deadlines
+          </h2>
+          {summary.subject_stats.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-primary"
+              onClick={() => setShowAddTask((prev) => !prev)}
+            >
+              <i className={`bi ${showAddTask ? "bi-x" : "bi-plus-lg"} me-1`}></i>
+              {showAddTask ? "Close" : "Add Deadline"}
+            </button>
+          )}
+        </div>
+        <div className="card-body">
+          {showAddTask && (
+            <form onSubmit={handleAddUpcoming} className="neu-inset-box mb-3">
+              <div className="row g-2 align-items-end">
+                <div className="col-md-3">
+                  <label className="form-label small">Subject</label>
+                  <select
+                    className="form-select form-select-sm"
+                    value={taskForm.subject_id}
+                    onChange={(e) =>
+                      setTaskForm({ ...taskForm, subject_id: e.target.value })
+                    }
+                    required
+                  >
+                    {summary.subject_stats.map((s) => (
+                      <option key={s.subject._id} value={s.subject._id}>
+                        {s.subject.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="col-md-3">
+                  <label className="form-label small">Title</label>
+                  <input
+                    type="text"
+                    className="form-control form-control-sm"
+                    placeholder="e.g., Mid-Term Exam"
+                    value={taskForm.title}
+                    onChange={(e) =>
+                      setTaskForm({ ...taskForm, title: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+                <div className="col-md-2">
+                  <label className="form-label small">Type</label>
+                  <select
+                    className="form-select form-select-sm"
+                    value={taskForm.exam_type}
+                    onChange={(e) =>
+                      setTaskForm({ ...taskForm, exam_type: e.target.value })
+                    }
+                  >
+                    {EXAM_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="col-md-2">
+                  <label className="form-label small">Due Date</label>
+                  <input
+                    type="date"
+                    className="form-control form-control-sm"
+                    value={taskForm.due_date}
+                    onChange={(e) =>
+                      setTaskForm({ ...taskForm, due_date: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+                <div className="col-md-2">
+                  <button type="submit" className="btn btn-primary btn-sm w-100">
+                    Save
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
+
+          {upcoming.length > 0 ? (
+            <div className="d-flex flex-column gap-2">
+              {upcoming.map((task) => {
+                const badge = getDaysLeft(task.due_date);
+                return (
+                  <div
+                    key={task._id}
+                    className="neu-inset-box py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2"
+                  >
+                    <div className="d-flex align-items-center gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-success py-0 px-2"
+                        title="Mark Completed"
+                        onClick={() => handleToggleUpcoming(task._id)}
+                      >
+                        <i className="bi bi-check2"></i>
+                      </button>
+                      <div>
+                        <span className="fw-semibold">{task.title}</span>{" "}
+                        <span className="small text-muted">
+                          &middot; {task.subject_id?.name}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="d-flex align-items-center gap-2">
+                      <ExamTypeBadge examType={task.exam_type} />
+                      <span className={`badge ${badge.cls}`}>{badge.label}</span>
+                      <span className="small text-muted">
+                        {formatDate(task.due_date)}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-danger py-0 px-1"
+                        onClick={() => handleDeleteUpcoming(task._id)}
+                      >
+                        <i className="bi bi-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-muted small mb-0">
+              No upcoming exams or assignment deadlines scheduled.
+            </p>
+          )}
         </div>
       </div>
 
@@ -461,11 +701,18 @@ export default function Dashboard({ setFlash, theme = "light" }) {
                       summary.subject_stats.map((item) => (
                         <tr key={item.subject._id}>
                           <td>
-                            <div className="fw-semibold">{item.subject.name}</div>
-                            <small className="text-muted">
-                              {item.subject.subject_code} &middot;{" "}
-                              {item.subject.semester || "Semester 1"}
-                            </small>
+                            <Link
+                              to={`/subjects/${item.subject._id}`}
+                              className="fw-semibold text-decoration-none text-primary"
+                            >
+                              {item.subject.name}
+                            </Link>
+                            <div>
+                              <small className="text-muted">
+                                {item.subject.subject_code} &middot;{" "}
+                                {item.subject.semester || "Semester 1"}
+                              </small>
+                            </div>
                           </td>
                           <td>{item.subject.credits || 3}</td>
                           <td>

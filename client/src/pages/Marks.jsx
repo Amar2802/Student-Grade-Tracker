@@ -1,6 +1,11 @@
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { fetchGrades, fetchSubjects, deleteGrade } from "../api/api";
+import {
+  fetchGrades,
+  fetchSubjects,
+  deleteGrade,
+  bulkImportGrades,
+} from "../api/api";
 import GradeBadge from "../components/GradeBadge";
 import ExamTypeBadge from "../components/ExamTypeBadge";
 import ProgressBar from "../components/ProgressBar";
@@ -15,6 +20,7 @@ export default function Marks({ setFlash }) {
     sort: "date_desc",
   });
   const [loading, setLoading] = useState(true);
+  const [importing, setImporting] = useState(false);
 
   const loadData = useCallback(
     async (activeFilters) => {
@@ -71,26 +77,61 @@ export default function Marks({ setFlash }) {
     const headers = [
       "Date",
       "Subject Code",
-      "Subject Name",
       "Exam Type",
       "Obtained Marks",
       "Maximum Marks",
-      "Percentage",
-      "Grade",
       "Remarks",
     ];
     const rows = grades.map((g) => [
       formatDate(g.exam_date),
       g.subject_id?.subject_code || "",
-      g.subject_id?.name || "",
       g.exam_type,
       g.obtained_marks,
       g.maximum_marks,
-      `${g.percentage}%`,
-      g.grade,
       g.remarks || "",
     ]);
     exportToCSV("marks_records.csv", headers, rows);
+  };
+
+  const handleImportCSV = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImporting(true);
+    try {
+      const text = await file.text();
+      const lines = text
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      if (lines.length < 2) {
+        throw new Error("CSV must have a header row and at least one data row.");
+      }
+
+      const records = lines.slice(1).map((line) => {
+        const cols = line.split(",").map((c) => c.replace(/^"|"$/g, "").trim());
+        return {
+          exam_date: cols[0],
+          subject_code: cols[1],
+          exam_type: cols[2],
+          obtained_marks: cols[3],
+          maximum_marks: cols[4],
+          remarks: cols[5] || "",
+        };
+      });
+
+      const res = await bulkImportGrades(records);
+      setFlash({ type: "success", message: res.message });
+      loadData(filters);
+    } catch (err) {
+      setFlash({
+        type: "danger",
+        message:
+          err.response?.data?.message || err.message || "CSV import failed.",
+      });
+    } finally {
+      setImporting(false);
+      e.target.value = "";
+    }
   };
 
   return (
@@ -172,9 +213,23 @@ export default function Marks({ setFlash }) {
       </div>
 
       <div className="card">
-        <div className="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-          <h2 className="h6 mb-0 fw-semibold">Marks Records ({grades.length})</h2>
-          <div className="d-flex gap-2">
+        <div className="card-header py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <h2 className="h6 mb-0 fw-bold">Marks Records ({grades.length})</h2>
+          <div className="d-flex flex-wrap gap-2">
+            <label
+              className="btn btn-outline-primary btn-sm mb-0"
+              title="CSV columns: Date, Subject Code, Exam Type, Obtained Marks, Maximum Marks, Remarks"
+            >
+              <i className="bi bi-upload me-1"></i>
+              {importing ? "Importing..." : "Import CSV"}
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                className="d-none"
+                onChange={handleImportCSV}
+                disabled={importing}
+              />
+            </label>
             {grades.length > 0 && (
               <button
                 type="button"
