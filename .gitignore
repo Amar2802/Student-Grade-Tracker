@@ -1,7 +1,7 @@
-venv/
-__pycache__/
-*.pyc
-database.db
-instance/
+node_modules/
+dist/
 .env
+server/.env
+client/dist/
 .vscode/
+*.log

@@ -1,0 +1,552 @@
+import { useEffect, useState, useCallback } from "react";
+import { Link } from "react-router-dom";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  PointElement,
+  LineElement,
+  ArcElement,
+  Filler,
+  Title,
+  Tooltip,
+  Legend,
+} from "chart.js";
+import { Bar, Line, Doughnut } from "react-chartjs-2";
+import { fetchDashboard } from "../api/api";
+import GradeBadge from "../components/GradeBadge";
+import ExamTypeBadge from "../components/ExamTypeBadge";
+import ProgressBar from "../components/ProgressBar";
+import CircularGauge from "../components/CircularGauge";
+import {
+  calculatePercentage,
+  formatDate,
+  GRADE_SCALE,
+  getTierColor,
+  getExamTypeStyle,
+} from "../utils/gradeUtils";
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  PointElement,
+  LineElement,
+  ArcElement,
+  Filler,
+  Title,
+  Tooltip,
+  Legend
+);
+
+export default function Dashboard({ setFlash, theme = "light" }) {
+  const [data, setData] = useState(null);
+  const [semester, setSemester] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const loadDashboard = useCallback(
+    (selectedSem = "") => {
+      setLoading(true);
+      fetchDashboard(selectedSem)
+        .then((res) => setData(res))
+        .catch((err) => {
+          setFlash({
+            type: "danger",
+            message:
+              err.response?.data?.message || "Failed to load dashboard data.",
+          });
+        })
+        .finally(() => setLoading(false));
+    },
+    [setFlash]
+  );
+
+  useEffect(() => {
+    loadDashboard(semester);
+  }, [loadDashboard, semester]);
+
+  if (loading && !data) {
+    return (
+      <div className="text-center py-5">
+        <div className="spinner-border text-primary" role="status"></div>
+      </div>
+    );
+  }
+
+  if (!data) return null;
+  const { summary, charts, semesters = [] } = data;
+
+  const textColor = theme === "dark" ? "#cbd5e1" : "#475569";
+  const gridColor =
+    theme === "dark" ? "rgba(148, 163, 184, 0.12)" : "rgba(148, 163, 184, 0.22)";
+
+  const subjectChartData = {
+    labels: charts.subjectLabels,
+    datasets: [
+      {
+        label: "Percentage (%)",
+        data: charts.subjectPercentages,
+        backgroundColor: charts.subjectPercentages.map((pct) => getTierColor(pct)),
+        borderRadius: 8,
+      },
+    ],
+  };
+
+  const examChartData = {
+    labels: charts.examLabels,
+    datasets: [
+      {
+        label: "Average (%)",
+        data: charts.examPercentages,
+        backgroundColor: charts.examLabels.map(
+          (etype) => getExamTypeStyle(etype).chart
+        ),
+        borderRadius: 8,
+      },
+    ],
+  };
+
+  const trendChartData = {
+    labels: charts.trendLabels,
+    datasets: [
+      {
+        label: "Score (%)",
+        data: charts.trendPercentages,
+        borderColor: "#0ea5e9",
+        backgroundColor: "rgba(14, 165, 233, 0.16)",
+        fill: true,
+        tension: 0.35,
+        pointRadius: 5,
+        pointBackgroundColor: "#0284c7",
+      },
+    ],
+  };
+
+  // Grade distribution across graded subjects
+  const gradeCounts = GRADE_SCALE.map((g) => ({
+    grade: g.grade,
+    color: g.color,
+    count: summary.subject_stats.filter((s) => s.exam_count > 0 && s.grade === g.grade)
+      .length,
+  })).filter((item) => item.count > 0);
+
+  const doughnutData = {
+    labels: gradeCounts.map((g) => g.grade),
+    datasets: [
+      {
+        data: gradeCounts.map((g) => g.count),
+        backgroundColor: gradeCounts.map((g) => g.color),
+        borderWidth: 0,
+      },
+    ],
+  };
+
+  const chartOptions = {
+    responsive: true,
+    scales: {
+      y: {
+        beginAtZero: true,
+        max: 100,
+        ticks: { color: textColor },
+        grid: { color: gridColor },
+      },
+      x: {
+        ticks: { color: textColor },
+        grid: { display: false },
+      },
+    },
+    plugins: { legend: { display: false } },
+  };
+
+  return (
+    <>
+      {/* Semester Filter Bar */}
+      <div className="card p-3 mb-4">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div className="text-muted small">
+            Active View:{" "}
+            <strong className="text-primary">
+              {semester ? semester : "All Semesters (Cumulative)"}
+            </strong>
+          </div>
+          <div className="d-flex align-items-center gap-2">
+            <label
+              htmlFor="dashboardSemester"
+              className="form-label mb-0 small fw-semibold"
+            >
+              Filter Semester:
+            </label>
+            <select
+              id="dashboardSemester"
+              className="form-select form-select-sm"
+              style={{ width: "auto" }}
+              value={semester}
+              onChange={(e) => setSemester(e.target.value)}
+            >
+              <option value="">All Semesters</option>
+              {semesters.map((sem) => (
+                <option key={sem} value={sem}>
+                  {sem}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Neumorphic Gauges + KPI Cards */}
+      <div className="row g-4 mb-4">
+        <div className="col-md-6 col-xl-4">
+          <div className="card stat-card card-accent-primary p-3">
+            <div className="d-flex align-items-center gap-3">
+              <CircularGauge
+                value={summary.overall_percentage}
+                max={100}
+                label={`${summary.overall_percentage}%`}
+                sublabel="Overall"
+                color={getTierColor(summary.overall_percentage)}
+              />
+              <div>
+                <div className="stat-label">Overall Grade</div>
+                <div className="mt-1 mb-2">
+                  <GradeBadge grade={summary.overall_grade} className="fs-5 px-3 py-1" />
+                </div>
+                <div className="small text-muted">
+                  {summary.total_subjects} subjects &middot; {summary.total_exams} exams
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-md-6 col-xl-4">
+          <div className="card stat-card card-accent-success p-3">
+            <div className="d-flex align-items-center gap-3">
+              <CircularGauge
+                value={summary.gpa4}
+                max={4}
+                label={`${summary.gpa4}`}
+                sublabel="of 4.0"
+                color="#16A579"
+              />
+              <div>
+                <div className="stat-label">
+                  {semester ? "Semester GPA" : "Cumulative CGPA"}
+                </div>
+                <div className="stat-value fs-4 mt-1">
+                  {summary.gpa10}{" "}
+                  <span className="fs-6 fw-normal text-muted">/ 10.0</span>
+                </div>
+                <div className="small text-muted mt-1">
+                  {summary.total_credits} total credits &middot; Avg {summary.average_marks}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-md-12 col-xl-4">
+          <div className="card stat-card card-accent-warning p-3 d-flex flex-column justify-content-center">
+            <div className="d-flex align-items-center justify-content-between">
+              <div>
+                <div className="stat-label">Highest-Scoring Subject</div>
+                {summary.highest_scoring_subject ? (
+                  <>
+                    <div className="stat-value fs-5 mt-2">
+                      {summary.highest_scoring_subject.subject.name}
+                    </div>
+                    <div className="mt-1 d-flex align-items-center gap-2">
+                      <span className="text-success fw-bold">
+                        {summary.highest_scoring_subject.percentage}%
+                      </span>
+                      <GradeBadge grade={summary.highest_scoring_subject.grade} />
+                    </div>
+                  </>
+                ) : (
+                  <div className="stat-value fs-5 mt-2 text-muted">No Data Yet</div>
+                )}
+              </div>
+              <div className="stat-icon text-success">
+                <i className="bi bi-trophy-fill"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Charts Row 1: Subject Bar & Grade Distribution */}
+      <div className="row g-4 mb-4">
+        <div className="col-lg-8">
+          <div className="card h-100">
+            <div className="card-header py-3 d-flex justify-content-between align-items-center">
+              <h2 className="h6 mb-0 fw-bold">Subject-Wise Performance (%)</h2>
+              <Link to="/predictor" className="btn btn-sm btn-outline-primary">
+                <i className="bi bi-bullseye me-1"></i> Grade Predictor
+              </Link>
+            </div>
+            <div className="card-body">
+              {charts.subjectLabels.length > 0 ? (
+                <Bar data={subjectChartData} options={chartOptions} />
+              ) : (
+                <div className="text-center text-muted py-5">
+                  <i className="bi bi-bar-chart fs-1 d-block mb-2"></i>
+                  Add subjects and marks to view performance charts.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="col-lg-4">
+          <div className="card h-100">
+            <div className="card-header py-3">
+              <h2 className="h6 mb-0 fw-bold">Grade Distribution</h2>
+            </div>
+            <div className="card-body d-flex align-items-center justify-content-center">
+              {gradeCounts.length > 0 ? (
+                <div style={{ maxWidth: "240px", width: "100%" }}>
+                  <Doughnut
+                    data={doughnutData}
+                    options={{
+                      cutout: "65%",
+                      plugins: {
+                        legend: {
+                          position: "bottom",
+                          labels: { color: textColor, boxWidth: 12 },
+                        },
+                      },
+                    }}
+                  />
+                </div>
+              ) : (
+                <div className="text-center text-muted py-5">
+                  <i className="bi bi-pie-chart fs-1 d-block mb-2"></i>
+                  No graded subjects yet.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Charts Row 2: Score Progression & Exam-Type Comparison */}
+      <div className="row g-4 mb-4">
+        <div className="col-lg-7">
+          <div className="card h-100">
+            <div className="card-header py-3">
+              <h2 className="h6 mb-0 fw-bold">Score Progression Over Time (%)</h2>
+            </div>
+            <div className="card-body">
+              {charts.trendLabels && charts.trendLabels.length > 0 ? (
+                <Line
+                  data={trendChartData}
+                  options={{
+                    ...chartOptions,
+                    plugins: {
+                      legend: { display: false },
+                      tooltip: {
+                        callbacks: {
+                          afterLabel: (ctx) =>
+                            charts.trendTooltips?.[ctx.dataIndex] || "",
+                        },
+                      },
+                    },
+                  }}
+                />
+              ) : (
+                <div className="text-center text-muted py-5">
+                  Record exams with dates to track your progression over time.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="col-lg-5">
+          <div className="card h-100">
+            <div className="card-header py-3">
+              <h2 className="h6 mb-0 fw-bold">Exam-Type Comparison</h2>
+            </div>
+            <div className="card-body">
+              {charts.examLabels.length > 0 ? (
+                <Bar data={examChartData} options={chartOptions} />
+              ) : (
+                <div className="text-center text-muted py-5">
+                  No exam records available yet.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Highlights & Subject Breakdown */}
+      <div className="row g-4 mb-4">
+        <div className="col-lg-4">
+          <div className="card h-100">
+            <div className="card-header py-3">
+              <h2 className="h6 mb-0 fw-bold">Performance Highlights</h2>
+            </div>
+            <div className="card-body d-flex flex-column gap-3">
+              {summary.highest_mark_record ? (
+                <>
+                  <div className="neu-inset-box">
+                    <div className="small text-success fw-bold text-uppercase">
+                      <i className="bi bi-arrow-up-circle me-1"></i> Highest Exam Score
+                    </div>
+                    <div className="fw-bold fs-5 mt-1">
+                      {summary.highest_mark_record.subject_id?.name}
+                    </div>
+                    <div className="small text-muted">
+                      {summary.highest_mark_record.obtained_marks} /{" "}
+                      {summary.highest_mark_record.maximum_marks} (
+                      {calculatePercentage(
+                        summary.highest_mark_record.obtained_marks,
+                        summary.highest_mark_record.maximum_marks
+                      )}
+                      %) &middot; {summary.highest_mark_record.exam_type}
+                    </div>
+                  </div>
+
+                  <div className="neu-inset-box">
+                    <div className="small text-danger fw-bold text-uppercase">
+                      <i className="bi bi-arrow-down-circle me-1"></i> Lowest Exam Score
+                    </div>
+                    <div className="fw-bold fs-5 mt-1">
+                      {summary.lowest_mark_record.subject_id?.name}
+                    </div>
+                    <div className="small text-muted">
+                      {summary.lowest_mark_record.obtained_marks} /{" "}
+                      {summary.lowest_mark_record.maximum_marks} (
+                      {calculatePercentage(
+                        summary.lowest_mark_record.obtained_marks,
+                        summary.lowest_mark_record.maximum_marks
+                      )}
+                      %) &middot; {summary.lowest_mark_record.exam_type}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <p className="text-muted mb-0">
+                  Record marks to see your highest and lowest exam scores.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="col-lg-8">
+          <div className="card h-100">
+            <div className="card-header py-3 d-flex justify-content-between align-items-center">
+              <h2 className="h6 mb-0 fw-bold">Subject-Wise Progress</h2>
+              <Link to="/subjects" className="btn btn-sm btn-outline-primary">
+                Manage Subjects
+              </Link>
+            </div>
+            <div className="card-body p-0">
+              <div className="table-responsive">
+                <table className="table table-hover mb-0">
+                  <thead>
+                    <tr>
+                      <th>Subject</th>
+                      <th>Credits</th>
+                      <th>Score</th>
+                      <th style={{ width: "28%" }}>Progress</th>
+                      <th>Grade</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summary.subject_stats.length > 0 ? (
+                      summary.subject_stats.map((item) => (
+                        <tr key={item.subject._id}>
+                          <td>
+                            <div className="fw-semibold">{item.subject.name}</div>
+                            <small className="text-muted">
+                              {item.subject.subject_code} &middot;{" "}
+                              {item.subject.semester || "Semester 1"}
+                            </small>
+                          </td>
+                          <td>{item.subject.credits || 3}</td>
+                          <td>
+                            {item.total_obtained} / {item.total_max}
+                          </td>
+                          <td>
+                            <ProgressBar percentage={item.percentage} />
+                          </td>
+                          <td>
+                            <GradeBadge grade={item.grade} />
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="5" className="text-center text-muted py-4">
+                          No subjects registered yet.{" "}
+                          <Link to="/subjects/add">Add your first subject</Link>.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Exam Records */}
+      <div className="card">
+        <div className="card-header py-3 d-flex justify-content-between align-items-center">
+          <h2 className="h6 mb-0 fw-bold">Recent Exam Records</h2>
+          <Link to="/marks" className="btn btn-sm btn-outline-primary">
+            View All Marks
+          </Link>
+        </div>
+        <div className="card-body p-0">
+          <div className="table-responsive">
+            <table className="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Subject</th>
+                  <th>Exam Type</th>
+                  <th>Marks</th>
+                  <th>Percentage</th>
+                  <th>Grade</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summary.recent_grades.length > 0 ? (
+                  summary.recent_grades.map((g) => (
+                    <tr key={g._id}>
+                      <td>{formatDate(g.exam_date)}</td>
+                      <td className="fw-semibold">{g.subject_id?.name}</td>
+                      <td>
+                        <ExamTypeBadge examType={g.exam_type} />
+                      </td>
+                      <td>
+                        {g.obtained_marks} / {g.maximum_marks}
+                      </td>
+                      <td>{g.percentage}%</td>
+                      <td>
+                        <GradeBadge grade={g.grade} />
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="6" className="text-center text-muted py-4">
+                      No exam marks recorded yet.{" "}
+                      <Link to="/marks/add">Add marks</Link>.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

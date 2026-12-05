@@ -1,0 +1,744 @@
+/* ==========================================================================
+   Premium Neumorphism (Soft UI) Design System & Tokens
+   ========================================================================== */
+:root {
+  --sidebar-width: 264px;
+
+  /* Core Brand & Semantic Palette (Ocean Blue -> Vivid Teal) */
+  --neu-primary: #0284c7;
+  --neu-secondary: #2563eb;
+  --neu-accent: #14b8a6;
+  --neu-success: #16a579;
+  --neu-warning: #e9a23b;
+  --neu-danger: #e45d69;
+
+  /* Light Surfaces & Typography */
+  --neu-bg: #eef2f6;
+  --neu-surface: #f5f8fc;
+  --neu-surface-hover: #fafcff;
+  --neu-text: #1e293b;
+  --neu-text-secondary: #64748b;
+
+  /* Neumorphic Shadows & Borders */
+  --neu-shadow-light: #ffffff;
+  --neu-shadow-dark: #cfd8e3;
+  --neu-border: rgba(2, 132, 199, 0.1);
+  --neu-border-highlight: rgba(255, 255, 255, 0.85);
+
+  --neu-out: 8px 8px 18px var(--neu-shadow-dark), -8px -8px 18px var(--neu-shadow-light);
+  --neu-out-hover: 10px 10px 22px var(--neu-shadow-dark), -10px -10px 22px var(--neu-shadow-light);
+  --neu-out-sm: 4px 4px 10px var(--neu-shadow-dark), -4px -4px 10px var(--neu-shadow-light);
+  --neu-in: inset 5px 5px 10px var(--neu-shadow-dark), inset -5px -5px 10px var(--neu-shadow-light);
+  --neu-in-sm: inset 3px 3px 7px var(--neu-shadow-dark), inset -3px -3px 7px var(--neu-shadow-light);
+
+  /* Gradients */
+  --grad-primary: linear-gradient(135deg, #0284c7 0%, #14b8a6 100%);
+  --grad-secondary: linear-gradient(135deg, #e0f2fe 0%, #ccfbf1 100%);
+  --grad-success: linear-gradient(135deg, #16a579 0%, #20c492 100%);
+  --grad-danger: linear-gradient(135deg, #e45d69 0%, #f07680 100%);
+  --grad-warning: linear-gradient(135deg, #e9a23b 0%, #f3b859 100%);
+
+  /* Radii & Motion */
+  --radius-card: 20px;
+  --radius-box: 16px;
+  --radius-control: 14px;
+  --transition-fast: 180ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="dark"] {
+  --neu-primary: #38bdf8;
+  --neu-secondary: #60a5fa;
+  --neu-accent: #2dd4bf;
+  --neu-success: #22c493;
+  --neu-warning: #f0b254;
+  --neu-danger: #ee727d;
+
+  --neu-bg: #161b24;
+  --neu-surface: #1d2430;
+  --neu-surface-hover: #242c3b;
+  --neu-text: #eef2f6;
+  --neu-text-secondary: #94a3b8;
+
+  --neu-shadow-light: #262f3f;
+  --neu-shadow-dark: #0e1218;
+  --neu-border: rgba(56, 189, 248, 0.14);
+  --neu-border-highlight: rgba(255, 255, 255, 0.06);
+
+  --grad-secondary: linear-gradient(135deg, #1e293b 0%, #1b3238 100%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--neu-bg);
+  color: var(--neu-text);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  margin: 0;
+  line-height: 1.55;
+  transition: background-color var(--transition-smooth), color var(--transition-smooth);
+}
+
+.text-muted {
+  color: var(--neu-text-secondary) !important;
+}
+
+.text-primary {
+  color: var(--neu-primary) !important;
+}
+
+.text-success {
+  color: var(--neu-success) !important;
+}
+
+.text-warning {
+  color: var(--neu-warning) !important;
+}
+
+.text-danger {
+  color: var(--neu-danger) !important;
+}
+
+.text-gradient-primary {
+  background: var(--grad-primary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Accessible Keyboard Focus Ring */
+:focus-visible {
+  outline: 2px solid var(--neu-primary);
+  outline-offset: 2px;
+}
+
+.app-wrapper {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ==========================================================================
+   Navigation & Sidebar
+   ========================================================================== */
+.sidebar {
+  width: var(--sidebar-width);
+  background-color: var(--neu-surface);
+  color: var(--neu-text);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1030;
+  box-shadow: var(--neu-out);
+  border-right: 1px solid var(--neu-border);
+  transition: transform var(--transition-smooth), background-color var(--transition-smooth);
+}
+
+.sidebar-brand {
+  padding: 1.5rem 1.4rem 1.25rem;
+  color: var(--neu-text);
+  font-weight: 800;
+  font-size: 1.22rem;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  text-decoration: none;
+}
+
+.brand-orb {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-control);
+  background: var(--grad-primary);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.32);
+}
+
+.sidebar-nav {
+  padding: 0.75rem 1rem;
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.sidebar-nav .nav-link {
+  color: var(--neu-text-secondary);
+  padding: 0.78rem 1rem;
+  border-radius: var(--radius-control);
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  font-weight: 600;
+  font-size: 0.94rem;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: all var(--transition-fast);
+}
+
+.sidebar-nav .nav-link i {
+  font-size: 1.05rem;
+  transition: transform var(--transition-fast), color var(--transition-fast);
+}
+
+.sidebar-nav .nav-link:hover {
+  color: var(--neu-primary);
+  background-color: var(--neu-surface-hover);
+  box-shadow: var(--neu-out-sm);
+  transform: translateX(2px);
+}
+
+.sidebar-nav .nav-link.active {
+  color: #ffffff;
+  background: var(--grad-primary);
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.28);
+}
+
+.sidebar-nav .nav-link.active i {
+  color: #ffffff;
+}
+
+.sidebar-footer {
+  padding: 1rem 1.25rem 1.25rem;
+  font-size: 0.78rem;
+  color: var(--neu-text-secondary);
+}
+
+.neu-pill-badge {
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--radius-control);
+  background-color: var(--neu-bg);
+  box-shadow: var(--neu-in-sm);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Main Content & Topbar
+   ========================================================================== */
+.main-content {
+  margin-left: var(--sidebar-width);
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar {
+  background-color: var(--neu-surface);
+  padding: 1rem 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--neu-border);
+  box-shadow: 0 6px 16px rgba(37, 42, 64, 0.05);
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.page-container {
+  padding: 1.75rem;
+  flex-grow: 1;
+}
+
+/* ==========================================================================
+   Neumorphic Cards & Containers
+   ========================================================================== */
+.card {
+  background-color: var(--neu-surface);
+  color: var(--neu-text);
+  border: 1px solid var(--neu-border-highlight);
+  border-radius: var(--radius-card);
+  box-shadow: var(--neu-out);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.card-accent-primary {
+  border-top: 3px solid var(--neu-primary);
+}
+
+.card-accent-success {
+  border-top: 3px solid var(--neu-success);
+}
+
+.card-accent-warning {
+  border-top: 3px solid var(--neu-warning);
+}
+
+.card-accent-secondary {
+  border-top: 3px solid var(--neu-secondary);
+}
+
+.card-header {
+  background-color: transparent !important;
+  border-bottom: 1px solid var(--neu-border);
+  border-radius: var(--radius-card) var(--radius-card) 0 0 !important;
+  padding: 1rem 1.25rem;
+}
+
+.stat-card {
+  height: 100%;
+}
+
+.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--neu-out-hover);
+}
+
+.stat-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-box);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+  background-color: var(--neu-bg);
+  box-shadow: var(--neu-in-sm);
+}
+
+.stat-label {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--neu-text-secondary);
+  font-weight: 700;
+}
+
+.stat-value {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--neu-text);
+  line-height: 1.2;
+}
+
+.neu-inset-box {
+  background-color: var(--neu-bg);
+  border-radius: var(--radius-box);
+  box-shadow: var(--neu-in);
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--neu-border);
+}
+
+/* ==========================================================================
+   Neumorphic Circular Gauge
+   ========================================================================== */
+.neu-gauge-outer {
+  width: 114px;
+  height: 114px;
+  border-radius: 50%;
+  background: var(--neu-surface);
+  box-shadow: var(--neu-out);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.neu-gauge-inner {
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: var(--neu-bg);
+  box-shadow: var(--neu-in-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+.neu-gauge-svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+/* ==========================================================================
+   Graded Button Design
+   ========================================================================== */
+.btn {
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  transition: all var(--transition-fast);
+  border: 1px solid transparent;
+}
+
+.btn-sm {
+  padding: 0.38rem 0.8rem;
+  border-radius: 11px;
+}
+
+/* Primary: Ocean Blue-to-Teal Gradient */
+.btn-primary {
+  background: var(--grad-primary);
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.28), var(--neu-out-sm);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(2, 132, 199, 0.35), var(--neu-out);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+  box-shadow: inset 3px 3px 8px rgba(12, 74, 110, 0.35);
+}
+
+/* Secondary: Soft Ice Blue / Mint */
+.btn-outline-primary,
+.btn-secondary {
+  background: var(--grad-secondary);
+  color: var(--neu-primary);
+  border: 1px solid rgba(2, 132, 199, 0.22);
+  box-shadow: var(--neu-out-sm);
+}
+
+.btn-outline-primary:hover,
+.btn-secondary:hover {
+  background: var(--grad-secondary);
+  color: var(--neu-secondary);
+  border-color: rgba(37, 99, 235, 0.35);
+  transform: translateY(-1px);
+  box-shadow: var(--neu-out);
+}
+
+.btn-outline-primary:active,
+.btn-secondary:active {
+  transform: translateY(0);
+  box-shadow: var(--neu-in-sm);
+}
+
+/* Success: Emerald Gradient / Soft Emerald */
+.btn-success {
+  background: var(--grad-success);
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(22, 165, 121, 0.28), var(--neu-out-sm);
+}
+
+.btn-outline-success {
+  background: linear-gradient(135deg, rgba(22, 165, 121, 0.14), rgba(22, 165, 121, 0.06));
+  color: var(--neu-success);
+  border: 1px solid rgba(22, 165, 121, 0.28);
+  box-shadow: var(--neu-out-sm);
+}
+
+.btn-outline-success:hover,
+.btn-success:hover {
+  background: var(--grad-success);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px rgba(22, 165, 121, 0.3);
+}
+
+.btn-outline-success:active,
+.btn-success:active {
+  transform: translateY(0);
+  box-shadow: inset 3px 3px 8px rgba(10, 90, 65, 0.35);
+}
+
+/* Danger: Coral Red */
+.btn-danger {
+  background: var(--grad-danger);
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(228, 93, 105, 0.28), var(--neu-out-sm);
+}
+
+.btn-outline-danger {
+  background: linear-gradient(135deg, rgba(228, 93, 105, 0.14), rgba(228, 93, 105, 0.06));
+  color: var(--neu-danger);
+  border: 1px solid rgba(228, 93, 105, 0.28);
+  box-shadow: var(--neu-out-sm);
+}
+
+.btn-outline-danger:hover,
+.btn-danger:hover {
+  background: var(--grad-danger);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px rgba(228, 93, 105, 0.3);
+}
+
+.btn-outline-danger:active,
+.btn-danger:active {
+  transform: translateY(0);
+  box-shadow: inset 3px 3px 8px rgba(135, 34, 45, 0.35);
+}
+
+/* Neutral: Neumorphic Raised Surface */
+.btn-outline-secondary {
+  background-color: var(--neu-surface);
+  color: var(--neu-text);
+  border: 1px solid var(--neu-border-highlight);
+  box-shadow: var(--neu-out-sm);
+}
+
+.btn-outline-secondary:hover {
+  background-color: var(--neu-surface-hover);
+  color: var(--neu-primary);
+  transform: translateY(-1px);
+  box-shadow: var(--neu-out);
+}
+
+.btn-outline-secondary:active {
+  transform: translateY(0);
+  box-shadow: var(--neu-in-sm);
+}
+
+/* Disabled State */
+.btn:disabled,
+.btn.disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* ==========================================================================
+   Inset Inputs, Forms & Validation States
+   ========================================================================== */
+.form-label {
+  font-weight: 600;
+  color: var(--neu-text);
+  margin-bottom: 0.4rem;
+}
+
+.form-control,
+.form-select {
+  background-color: var(--neu-bg) !important;
+  color: var(--neu-text) !important;
+  border: 1.5px solid transparent !important;
+  border-radius: var(--radius-control) !important;
+  box-shadow: var(--neu-in-sm) !important;
+  padding: 0.58rem 0.95rem;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--neu-primary) !important;
+  box-shadow: var(--neu-in-sm), 0 0 0 3px rgba(2, 132, 199, 0.18) !important;
+}
+
+.form-control.is-invalid,
+.form-select.is-invalid {
+  border-color: var(--neu-danger) !important;
+  box-shadow: var(--neu-in-sm), 0 0 0 3px rgba(228, 93, 105, 0.18) !important;
+}
+
+.form-control.is-valid,
+.form-select.is-valid {
+  border-color: var(--neu-success) !important;
+  box-shadow: var(--neu-in-sm), 0 0 0 3px rgba(22, 165, 121, 0.18) !important;
+}
+
+.form-control::placeholder {
+  color: var(--neu-text-secondary);
+}
+
+/* ==========================================================================
+   Progress Bars, Grade Badges & Tables
+   ========================================================================== */
+.progress-thin {
+  height: 11px;
+  border-radius: 999px;
+  background-color: var(--neu-bg);
+  box-shadow: var(--neu-in-sm);
+  padding: 2px;
+}
+
+.progress-thin .progress-bar {
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.bg-orange {
+  background-color: #f97316 !important;
+  color: #ffffff !important;
+}
+
+.grade-a-plus {
+  background: var(--grad-success);
+  color: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(22, 165, 121, 0.28);
+}
+.grade-a {
+  background: var(--grad-primary);
+  color: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(2, 132, 199, 0.28);
+}
+.grade-b {
+  background: linear-gradient(135deg, #2563eb, #3b82f6);
+  color: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.28);
+}
+.grade-c {
+  background: var(--grad-warning);
+  color: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(233, 162, 59, 0.28);
+}
+.grade-d {
+  background: linear-gradient(135deg, #777e96, #5c637a);
+  color: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(119, 126, 150, 0.25);
+}
+.grade-e {
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  color: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(249, 115, 22, 0.28);
+}
+.grade-f {
+  background: var(--grad-danger);
+  color: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(228, 93, 105, 0.3);
+}
+
+/* Progress Tiers */
+.tier-emerald {
+  background: var(--grad-success);
+}
+.tier-ocean {
+  background: var(--grad-primary);
+}
+.tier-cyan {
+  background: linear-gradient(90deg, #2563eb, #38bdf8);
+}
+.tier-amber {
+  background: var(--grad-warning);
+}
+.tier-orange {
+  background: linear-gradient(90deg, #fb923c, #f97316);
+}
+.tier-rose {
+  background: var(--grad-danger);
+}
+
+.table {
+  color: var(--neu-text);
+  --bs-table-bg: transparent;
+  --bs-table-hover-bg: rgba(2, 132, 199, 0.06);
+  --bs-table-striped-bg: rgba(100, 116, 139, 0.05);
+  --bs-table-border-color: var(--neu-border);
+}
+
+.table th {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--neu-text-secondary);
+  font-weight: 700;
+  background-color: transparent;
+  border-bottom-width: 1px;
+  padding: 0.9rem 1rem;
+}
+
+.table td {
+  vertical-align: middle;
+  padding: 0.9rem 1rem;
+}
+
+.modal-content {
+  background-color: var(--neu-surface);
+  color: var(--neu-text);
+  border: 1px solid var(--neu-border-highlight);
+  border-radius: var(--radius-card);
+  box-shadow: var(--neu-out);
+}
+
+/* Semantic Alerts */
+.alert {
+  border: none;
+  border-radius: var(--radius-box);
+  box-shadow: var(--neu-out-sm);
+}
+
+.alert-success {
+  background: linear-gradient(135deg, rgba(22, 165, 121, 0.16), rgba(22, 165, 121, 0.08));
+  color: var(--neu-success);
+  border-left: 4px solid var(--neu-success);
+}
+
+.alert-danger {
+  background: linear-gradient(135deg, rgba(228, 93, 105, 0.16), rgba(228, 93, 105, 0.08));
+  color: var(--neu-danger);
+  border-left: 4px solid var(--neu-danger);
+}
+
+.alert-warning {
+  background: linear-gradient(135deg, rgba(233, 162, 59, 0.16), rgba(233, 162, 59, 0.08));
+  color: var(--neu-warning);
+  border-left: 4px solid var(--neu-warning);
+}
+
+/* ==========================================================================
+   Mobile & Tablet Responsiveness
+   ========================================================================== */
+@media (max-width: 991.98px) {
+  .sidebar {
+    transform: translateX(-100%);
+  }
+
+  .sidebar.show {
+    transform: translateX(0);
+  }
+
+  .main-content {
+    margin-left: 0;
+  }
+
+  .page-container {
+    padding: 1.2rem;
+  }
+}
+
+/* ==========================================================================
+   Print Styles
+   ========================================================================== */
+@media print {
+  .sidebar,
+  .topbar,
+  .no-print,
+  .alert {
+    display: none !important;
+  }
+
+  .main-content {
+    margin-left: 0 !important;
+  }
+
+  .page-container {
+    padding: 0 !important;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .card,
+  .neu-inset-box {
+    background-color: #ffffff !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+  }
+}

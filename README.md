@@ -1,28 +1,30 @@
-# Student Grade Tracker
+# GradePulse — Student Grade Tracker (MERN Stack)
 
-A clean, beginner-friendly yet professional **Student Grade Tracker** web application built with **Python, Flask, SQLite, Flask-SQLAlchemy, and Bootstrap 5**. It allows students to manage their subjects, record exam/assignment marks, automatically calculate percentages and letter grades, visualize performance with charts, filter/sort records, and generate printable academic reports.
+A clean, beginner-friendly yet professional **Student Grade Tracker** web application built with the **MERN stack** (**MongoDB, Express.js, React, Node.js**) and **Bootstrap 5**. It allows students to manage their subjects, record exam/assignment marks, automatically calculate percentages and letter grades, visualize performance with charts, filter/sort records, and generate printable academic reports.
 
 ---
 
 ## Features
 
-- **Academic Dashboard**: View total subjects, total exams, overall percentage, overall grade, highest-scoring subject, average marks, and highest/lowest exam highlights.
-- **Subject Management (CRUD)**: Add, search, edit, and delete subjects with Subject ID, Subject Name, Subject Code, and Default Maximum Marks.
-- **Marks Management (CRUD)**: Record, edit, and delete exam/assignment marks (`Internal`, `Mid-Term`, `Final`, `Assignment`) with exam dates, optional remarks, and strict validation (obtained marks cannot be negative or exceed maximum marks).
-- **Automatic Grade Calculation**: Automatically computes percentages and assigns grades (`A+` through `F`) using an easily configurable grading scale in `app.py`.
-- **Performance Tracking & Charts**: Interactive Chart.js visualizations for subject-wise performance and exam-type comparisons, plus Bootstrap progress bars and color-coded grade badges.
-- **Search, Filtering & Sorting**: Search subjects by name or code; filter marks by subject or exam type; sort by exam date, marks, or percentage.
-- **Printable Academic Report**: View a complete subject-wise and exam-wise academic report and print or save it as PDF using browser print (`window.print()`).
-- **Persistent Storage**: All data is stored locally in SQLite (`database.db`) via Flask-SQLAlchemy.
+- **Academic Dashboard & Trend Analytics**: View total subjects, total exams, overall percentage, overall grade, credit-weighted **GPA / CGPA (4.0 & 10.0 scales)**, highest-scoring subject, average marks, and a **Score Progression Over Time** line chart.
+- **Semester / Term Filtering**: Group subjects by semester/term with credits and filter Dashboard, Subjects, and Reports by semester or cumulatively.
+- **Target Grade Predictor**: Calculate the exact marks and percentage needed on an upcoming exam to achieve any target grade (`A+` through `E`), showing whether each target is *Already Secured*, *Achievable*, or *Not Reachable*.
+- **Subject Management (CRUD)**: Add, search, filter by semester, edit, and delete subjects with Subject Name, Subject Code, Semester, Credits, and Default Maximum Marks.
+- **Marks Management (CRUD)**: Record, edit, and delete exam/assignment marks (`Internal`, `Mid-Term`, `Final`, `Assignment`) with exam dates, optional remarks, and strict validation.
+- **Automatic Grade Calculation**: Automatically computes percentages, letter grades (`A+` through `F`), and GPA points using an easily configurable scale in `server/utils/gradeCalculator.js`.
+- **Search, Filtering, Sorting & CSV Export**: Search subjects by name/code; filter marks by subject or exam type; sort by exam date, marks, or percentage; export marks and reports to **CSV**.
+- **Printable Academic Report**: View a complete subject-wise and exam-wise academic report with GPA and print/save as PDF using browser print (`window.print()`).
 
 ---
 
 ## Technology Stack
 
-- **Backend**: Python 3, Flask, Flask-SQLAlchemy
-- **Database**: SQLite
-- **Frontend**: HTML5, CSS3, Bootstrap 5, JavaScript, Chart.js (CDN)
-- **Tools**: VS Code, Git & GitHub, Python Virtual Environment (`venv`)
+- **MongoDB & Mongoose**: NoSQL database and ODM models (`Subject` and `Grade`)
+- **Express.js & Node.js**: RESTful API backend
+- **React (Vite) & React Router**: Single-page frontend application
+- **Bootstrap 5 & Bootstrap Icons**: Responsive UI and sidebar navigation
+- **Chart.js & react-chartjs-2**: Performance charts
+- **Axios**: HTTP client for API communication
 
 ---
 
@@ -30,22 +32,34 @@ A clean, beginner-friendly yet professional **Student Grade Tracker** web applic
 
 ```text
 GradeTracker/
-├── app.py                  # Flask application, routes, validation, and grade helpers
-├── models.py               # SQLAlchemy database models (Subject and Grade)
-├── requirements.txt        # Python dependencies
-├── database.db             # SQLite database (auto-created on first run)
-├── templates/
-│   ├── base.html           # Base layout with responsive sidebar navigation
-│   ├── dashboard.html      # Academic overview, KPIs, and Chart.js charts
-│   ├── subjects.html       # Subject list, search, edit modal, and delete
-│   ├── add_subject.html    # Form to register a new subject
-│   ├── marks.html          # Marks table with filters and sorting
-│   ├── add_marks.html      # Form to add exam marks
-│   ├── edit_marks.html     # Form to edit existing marks
-│   └── report.html         # Printable academic performance report
-├── static/
-│   ├── css/style.css       # Custom styling, sidebar layout, and print styles
-│   └── js/script.js        # Sidebar toggle, auto-fill max marks, form validation
+├── server/                         # Node.js + Express + MongoDB backend
+│   ├── config/
+│   │   └── db.js                   # MongoDB connection setup
+│   ├── models/
+│   │   ├── Subject.js              # Subject Mongoose schema
+│   │   └── Grade.js                # Grade Mongoose schema
+│   ├── routes/
+│   │   ├── subjectRoutes.js        # Subject CRUD + search API
+│   │   ├── gradeRoutes.js          # Marks CRUD + filter/sort API
+│   │   └── dashboardRoutes.js      # Dashboard stats & report API
+│   ├── utils/
+│   │   └── gradeCalculator.js      # Percentage, grade scale, and aggregation helpers
+│   ├── .env.example                # Environment variables template
+│   ├── package.json
+│   └── server.js                   # Express app entry point
+├── client/                         # React + Vite frontend
+│   ├── src/
+│   │   ├── api/api.js              # Axios API service
+│   │   ├── components/             # Reusable UI components (Sidebar, GradeBadge, etc.)
+│   │   ├── pages/                  # Dashboard, Subjects, Marks, Report pages
+│   │   ├── utils/gradeUtils.js     # Frontend grade scale & date helpers
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   └── index.css
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js              # Vite config with /api proxy to Express
+├── .gitignore
 └── README.md
 ```
 
@@ -53,68 +67,59 @@ GradeTracker/
 
 ## Installation & Setup
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/<your-username>/student-grade-tracker.git
-   cd student-grade-tracker
-   ```
+### Prerequisites
+- **Node.js** (v18+ recommended)
+- **MongoDB** (local MongoDB Community Server or MongoDB Atlas connection string)
 
-2. **Create and activate a virtual environment**
-   - On Windows (PowerShell):
-     ```powershell
-     python -m venv venv
-     .\venv\Scripts\Activate.ps1
-     ```
-   - On macOS / Linux:
-     ```bash
-     python3 -m venv venv
-     source venv/bin/activate
-     ```
+### 1. Configure & Start the Backend (`server/`)
+```bash
+cd server
+npm install
+```
+Create a `.env` file in `server/` (a `.env.example` is provided):
+```env
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/grade_tracker
+```
+Start the Express server:
+```bash
+npm run dev
+```
+The API will run at `http://localhost:5000`.
 
-3. **Install dependencies**
-   ```bash
-   python -m pip install -r requirements.txt
-   ```
-
-4. **Run the application**
-   ```bash
-   python app.py
-   ```
-
-5. **Open in your browser**
-   Visit `http://127.0.0.1:5000`
+### 2. Start the Frontend (`client/`)
+Open a new terminal:
+```bash
+cd client
+npm install
+npm run dev
+```
+Open `http://localhost:5173` in your browser.
 
 ---
 
-## Database Structure
+## API Endpoints
 
-The application uses SQLite with two relational tables managed by Flask-SQLAlchemy:
-
-### 1. `subjects` (`Subject` Model)
-| Column | Type | Description |
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `id` | Integer (PK) | Unique Subject ID |
-| `name` | String(100) | Subject Name |
-| `subject_code` | String(20) | Unique Subject Code (e.g., `CS201`) |
-| `max_marks` | Integer | Default maximum marks for the subject |
-
-### 2. `grades` (`Grade` Model)
-| Column | Type | Description |
-| :--- | :--- | :--- |
-| `id` | Integer (PK) | Unique Grade Record ID |
-| `subject_id` | Integer (FK) | References `subjects.id` (One-to-Many) |
-| `exam_type` | String(50) | `Internal`, `Mid-Term`, `Final`, or `Assignment` |
-| `obtained_marks` | Float | Marks scored by the student |
-| `maximum_marks` | Float | Maximum marks for that exam |
-| `exam_date` | Date | Date of the exam |
-| `remarks` | Text | Optional notes/remarks |
-| `created_at` | DateTime | Timestamp when record was created |
+| `GET` | `/api/dashboard?semester=` | Dashboard KPIs, GPA, trend points, and chart data |
+| `GET` | `/api/report?semester=` | Full academic report data |
+| `POST` | `/api/predict` | Target grade predictor for an upcoming exam |
+| `GET` | `/api/subjects?search=` | List all subjects with performance stats |
+| `POST` | `/api/subjects` | Create a new subject |
+| `PUT` | `/api/subjects/:id` | Update a subject |
+| `DELETE` | `/api/subjects/:id` | Delete a subject and its associated marks |
+| `GET` | `/api/grades?subject_id=&exam_type=&sort=` | List, filter, and sort marks records |
+| `GET` | `/api/grades/:id` | Get a single marks record |
+| `POST` | `/api/grades` | Create a new marks record (with validation) |
+| `PUT` | `/api/grades/:id` | Update a marks record |
+| `DELETE` | `/api/grades/:id` | Delete a marks record |
 
 ---
 
 ## Grading System
 
-Configured via `GRADE_SCALE` in `app.py`:
+Configured in `server/utils/gradeCalculator.js` and `client/src/utils/gradeUtils.js`:
 
 | Percentage | Grade |
 | :--- | :--- |
@@ -125,37 +130,3 @@ Configured via `GRADE_SCALE` in `app.py`:
 | 50% – 59% | **D** |
 | 40% – 49% | **E** |
 | Below 40% | **F** |
-
----
-
-## Screenshots
-
-> Add screenshots of your running application here before pushing to GitHub:
-> - `screenshots/dashboard.png` – Academic Dashboard & Charts
-> - `screenshots/subjects.png` – Subject Management
-> - `screenshots/marks.png` – Marks & Filtering
-> - `screenshots/report.png` – Printable Academic Report
-
----
-
-## Future Improvements
-
-- User authentication (multi-student login & registration)
-- Semester/term-wise grouping and GPA/CGPA calculation
-- Export academic reports to CSV or PDF directly from the backend
-- Target grade predictor ("What score do I need on the final exam to get an A?")
-
----
-
-## Uploading to GitHub
-
-Run these Git commands from the project root to push your project to GitHub:
-
-```bash
-git init
-git add .
-git commit -m "Initial commit: Student Grade Tracker Flask web application"
-git branch -M main
-git remote add origin https://github.com/<your-username>/student-grade-tracker.git
-git push -u origin main
-```
